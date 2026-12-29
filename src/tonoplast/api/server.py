@@ -593,23 +593,38 @@ def create_app(
         }
 
     @v1.get("/inventory", tags=["Inventory"])
-    def get_inventory_atp() -> Dict[str, Any]:
+    def get_inventory_atp(
+        limit: Optional[int] = Query(None, ge=1, le=5000, description="Maximum rows to return"),
+        offset: int = Query(0, ge=0, description="Number of rows to skip"),
+    ) -> Dict[str, Any]:
         marts = active_client().compute_analytical_marts()
         df = marts["inventory_mart"]
+        total = len(df)
+        page = df.iloc[offset:]
+        if limit is not None:
+            page = page.head(limit)
         return {
-            "count": len(df),
-            "items": _df_records(df),
+            "count": total,
+            "items": _df_records(page),
         }
 
     @v1.get("/starvation", tags=["BOM Risk"])
-    def get_starvation_risk(shortages_only: bool = False) -> Dict[str, Any]:
+    def get_starvation_risk(
+        shortages_only: bool = False,
+        limit: Optional[int] = Query(None, ge=1, le=5000, description="Maximum rows to return"),
+        offset: int = Query(0, ge=0, description="Number of rows to skip"),
+    ) -> Dict[str, Any]:
         marts = active_client().compute_analytical_marts()
         df = marts["bom_risk_mart"]
         if shortages_only:
             df = df[df["true_net_deficit_qty"] > 0]
+        total = len(df)
+        page = df.iloc[offset:]
+        if limit is not None:
+            page = page.head(limit)
         return {
-            "count": len(df),
-            "items": _df_records(df),
+            "count": total,
+            "items": _df_records(page),
         }
 
     @v1.get("/ap-discrepancies", tags=["AP Reconciliation"])

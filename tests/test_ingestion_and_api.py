@@ -2004,3 +2004,26 @@ def test_bundled_yaml_erp_profiles_preserve_alias_priority() -> None:
 
     po_parts = TABLE_SCHEMAS["PURCHASE_ORDER_LINES"]["aliases"]["internal_part_num"]
     assert po_parts.index("sku") < po_parts.index("material") < po_parts.index("item_name")
+
+
+def test_inventory_and_starvation_pagination(tmp_path) -> None:
+    """Verifies optional limit/offset pagination on /api/v1/inventory and /api/v1/starvation."""
+    api = create_app(data_dir=str(tmp_path), db_path=":memory:", demo_mode=True, shared=False)
+    with TestClient(api) as client:
+        for endpoint in ("/api/v1/inventory", "/api/v1/starvation"):
+            full = client.get(endpoint)
+            assert full.status_code == 200
+            full_body = full.json()
+            total = full_body["count"]
+            assert len(full_body["items"]) == total
+            if total >= 2:
+                page = client.get(f"{endpoint}?limit=2&offset=1")
+                assert page.status_code == 200
+                page_body = page.json()
+                assert page_body["count"] == total
+                assert page_body["items"] == full_body["items"][1:3]
+            bad_limit = client.get(f"{endpoint}?limit=0")
+            assert bad_limit.status_code == 422
+            bad_offset = client.get(f"{endpoint}?offset=-1")
+            assert bad_offset.status_code == 422
+
