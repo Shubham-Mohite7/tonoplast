@@ -43,7 +43,6 @@ interface TopCommandBarProps {
   summary: SummaryDto | null;
   activeView: WorkbenchViewId;
   explorerOpen: boolean;
-  triageCount: number;
   actionRequiredCount: number;
   busy: boolean;
   updateInfo: DesktopUpdateCheckDto | null;

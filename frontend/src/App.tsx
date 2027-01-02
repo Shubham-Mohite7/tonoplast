@@ -240,7 +240,6 @@ export function App() {
         summary={summary}
         activeView={activeView}
         explorerOpen={explorerOpen}
-        triageCount={triageTotal}
         actionRequiredCount={actionRequiredCount}
         busy={busy}
         updateInfo={updateInfo}
